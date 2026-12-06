@@ -63,22 +63,101 @@ class ShoppingCart
         return $this->itemFromArray($rows[$rowId]);
     }
 
-    public function update(string $rowId, mixed $qty): CartItem
-    {
-        $rows = $this->rows();
-        if (! isset($rows[$rowId])) throw new InvalidArgumentException("Cart item [{$rowId}] was not found.");
-        if (is_array($qty)) {
-            $data = $qty;
-            if (isset($data['qty'])) $rows[$rowId]['qty'] = (int) $data['qty'];
-            foreach (['name', 'price', 'attributes', 'taxRate', 'discountRate'] as $key) if (array_key_exists($key, $data)) $rows[$rowId][$key] = $data[$key];
-        } else {
-            if (! is_numeric($qty)) throw new InvalidArgumentException('Quantity must be numeric.');
-            $rows[$rowId]['qty'] = (int) $qty;
-        }
-        if ($rows[$rowId]['qty'] < 1) { unset($rows[$rowId]); $this->save($rows); throw new InvalidArgumentException('Quantity below 1 removes the item.'); }
-        $this->save($rows);
-        return $this->itemFromArray($rows[$rowId]);
+    
+public function update(string $rowId, mixed $qty): CartItem
+{
+    $rows = $this->rows();
+
+    if (!isset($rows[$rowId])) {
+        throw new InvalidArgumentException(
+            "Cart item [{$rowId}] was not found."
+        );
     }
+
+    $data = [];
+
+    if (is_array($qty)) {
+        $data = $qty;
+    } else {
+        $data['qty'] = $qty;
+    }
+
+    // Validate quantity
+    if (array_key_exists('qty', $data)) {
+        if (
+            !is_numeric($data['qty']) ||
+            !is_finite((float) $data['qty']) ||
+            (float) $data['qty'] < 1 ||
+            floor((float) $data['qty']) !== (float) $data['qty']
+        ) {
+            throw new InvalidArgumentException(
+                'Quantity must be a positive integer.'
+            );
+        }
+
+        $rows[$rowId]['qty'] = (int) $data['qty'];
+    }
+
+    // Validate price
+    if (array_key_exists('price', $data)) {
+        if (
+            !is_numeric($data['price']) ||
+            !is_finite((float) $data['price']) ||
+            (float) $data['price'] < 0
+        ) {
+            throw new InvalidArgumentException(
+                'Price must be a valid non-negative number.'
+            );
+        }
+
+        $rows[$rowId]['price'] = (float) $data['price'];
+    }
+
+    // Validate name
+    if (array_key_exists('name', $data)) {
+        if (!is_string($data['name']) || trim($data['name']) === '') {
+            throw new InvalidArgumentException(
+                'Product name must be a non-empty string.'
+            );
+        }
+
+        $rows[$rowId]['name'] = $data['name'];
+    }
+
+    // Validate attributes
+    if (array_key_exists('attributes', $data)) {
+        if (!is_array($data['attributes'])) {
+            throw new InvalidArgumentException(
+                'Attributes must be an array.'
+            );
+        }
+
+        $rows[$rowId]['attributes'] = $data['attributes'];
+    }
+
+    // Validate tax and discount rates
+    foreach (['taxRate', 'discountRate'] as $key) {
+        if (array_key_exists($key, $data)) {
+            if (
+                !is_numeric($data[$key]) ||
+                !is_finite((float) $data[$key]) ||
+                (float) $data[$key] < 0 ||
+                (float) $data[$key] > 100
+            ) {
+                throw new InvalidArgumentException(
+                    "{$key} must be between 0 and 100."
+                );
+            }
+
+            $rows[$rowId][$key] = (float) $data[$key];
+        }
+    }
+
+    $this->save($rows);
+
+    return $this->itemFromArray($rows[$rowId]);
+}
+
 
     public function remove(string $rowId): void { $rows = $this->rows(); unset($rows[$rowId]); $this->save($rows); }
     public function get(string $rowId): ?CartItem { $row = $this->rows()[$rowId] ?? null; return $row ? $this->itemFromArray($row) : null; }
