@@ -1,0 +1,31 @@
+{
+  "name": "shaon/shopping-cart-solution",
+  "description": "A lightweight, session-based shopping cart package for Laravel 11, 12 and 13.",
+  "keywords": ["laravel", "shopping-cart", "cart", "ecommerce", "session"],
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": "^8.2",
+    "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+    "illuminate/support": "^11.0 || ^12.0 || ^13.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Shaon\\ShoppingCartSolution\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Shaon\\ShoppingCartSolution\\Tests\\": "tests/"
+    }
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Shaon\\ShoppingCartSolution\\ShoppingCartServiceProvider"
+      ]
+    }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
